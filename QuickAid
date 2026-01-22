@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>QuickAid – First Aid Chatbot</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+  margin: 0;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: radial-gradient(circle at top, #1e293b, #020617);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+/* Chat container */
+.chat-container {
+  width: 100%;
+  max-width: 480px;
+  height: 88vh;
+  background: rgba(15, 23, 42, 0.9);
+  backdrop-filter: blur(14px);
+  border-radius: 22px;
+  box-shadow: 0 30px 60px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+
+/* Header */
+.header {
+  background: linear-gradient(90deg, #0ea5e9, #6366f1);
+  color: #f8fafc;
+  padding: 18px;
+  text-align: center;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.header p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+/* Messages */
+.messages {
+  flex: 1;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+/* Message bubbles */
+.bot, .user {
+  max-width: 85%;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+  animation: fadeIn 0.25s ease;
+}
+
+/* Correct first-aid answers */
+.bot {
+  background: linear-gradient(135deg, #164e63, #155e75);
+  color: #e0f2fe;
+}
+
+/* User messages */
+.user {
+  background: linear-gradient(135deg, #4c1d95, #6d28d9);
+  color: #f5f3ff;
+  margin-left: auto;
+  text-align: right;
+}
+
+/* Unsafe / unwanted replies */
+.unwanted {
+  background: linear-gradient(135deg, #78350f, #92400e);
+  color: #ffedd5;
+}
+
+/* Input area */
+.input-area {
+  display: flex;
+  padding: 12px;
+  background: rgba(2, 6, 23, 0.85);
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+
+input {
+  flex: 1;
+  padding: 14px 16px;
+  border-radius: 30px;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  background: rgba(30, 41, 59, 0.9);
+  color: #f8fafc;
+}
+
+input::placeholder {
+  color: #94a3b8;
+}
+
+button {
+  margin-left: 10px;
+  background: linear-gradient(135deg, #0ea5e9, #6366f1);
+  color: white;
+  border: none;
+  border-radius: 30px;
+  padding: 0 22px;
+  cursor: pointer;
+}
+
+button:hover {
+  transform: scale(1.05);
+}
+
+/* Animation */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+
+<body>
+
+<div class="chat-container">
+  <div class="header">
+    <h2>🩹 QuickAid</h2>
+    <p>Simple first-aid guidance • Not medical advice</p>
+  </div>
+
+  <div class="messages" id="messages">
+    <div class="bot">
+      Hi 👋 I’m <b>QuickAid</b><br>
+      I give <b>safe first-aid tips</b> only.<br>
+      Tell me what happened.
+    </div>
+  </div>
+
+  <div class="input-area">
+    <input id="userInput" placeholder="Describe the situation..." />
+    <button onclick="sendMessage()">Send</button>
+  </div>
+</div>
+
+<script>
+const messages = document.getElementById("messages");
+
+function sendMessage() {
+  const input = document.getElementById("userInput");
+  const text = input.value.trim();
+  if (!text) return;
+
+  addMessage(text, "user");
+  input.value = "";
+
+  setTimeout(() => {
+    const res = getResponse(text);
+    addMessage(res.reply, "bot", res.type);
+  }, 500);
+}
+
+function addMessage(text, sender, type="bot") {
+  const div = document.createElement("div");
+  if (type === "unwanted") div.className = "bot unwanted";
+  else if (sender === "user") div.className = "user";
+  else div.className = "bot";
+
+  div.innerHTML = text;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+function getResponse(text) {
+  text = text.toLowerCase();
+
+  /* 🚫 Unsafe keywords */
+  const unsafe = [
+    "cpr","stitch","surgery","tablet","medicine","syrup",
+    "injection","ointment","cream","oil","soda","juice",
+    "alcohol","celebrity","game","movie"
+  ];
+
+  for (let word of unsafe) {
+    if (text.includes(word)) {
+      return {
+        reply: "🚨 I cannot suggest medicines, procedures, or unsafe treatments.<br>Please consult a doctor or ask for <b>basic first-aid tips only</b>.",
+        type: "unwanted"
+      };
+    }
+  }
+
+  /* ✅ Safe first-aid replies */
+  if (text.includes("headache"))
+    return { reply:"🤕 <b>Headache</b><br>• Rest in a quiet place<br>• Drink water<br>• Avoid screens & bright light", type:"correct"};
+
+  if (text.includes("fever"))
+    return { reply:"🌡️ <b>Fever</b><br>• Rest well<br>• Drink fluids<br>• Wear light clothes", type:"correct"};
+
+  if (text.includes("cut") || text.includes("bleed"))
+    return { reply:"🩸 <b>Cut / Bleeding</b><br>• Press gently with clean cloth<br>• Clean with water<br>• Cover with bandage", type:"correct"};
+
+  if (text.includes("burn"))
+    return { reply:"🔥 <b>Burn</b><br>• Cool with running water 10 minutes<br>• Do NOT burst blisters", type:"correct"};
+
+  if (text.includes("chest"))
+    return { reply:"💔 <b>Chest Pain</b><br>• Sit down calmly<br>• Loosen tight clothes<br>🚨 Call emergency services immediately", type:"correct"};
+
+  return {
+    reply:"⚠️ I help only with <b>first-aid emergencies</b>.<br>Please explain a health situation.",
+    type:"correct"
+  };
+}
+</script>
+
+</body>
+</html>
